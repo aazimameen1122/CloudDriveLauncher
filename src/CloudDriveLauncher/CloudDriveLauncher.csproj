@@ -15,6 +15,9 @@
     <Authors>Aazim Ameen</Authors>
     <Copyright>Copyright (c) 2026 Aazim Ameen</Copyright>
     <Description>Mount Google Drive as a local Windows drive with rclone and WinFsp.</Description>
+    <!-- No .pdb in shipped builds: it only leaks build paths. -->
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
   </PropertyGroup>
 
   <ItemGroup>
