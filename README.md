@@ -38,11 +38,24 @@ under someone else's branding:
 - **The WinFsp driver is not silently downloaded and installed.** If it
   is missing, the app says so and links you to the official release page.
 
-## Requirements
+## Download
+
+Grab the zip from
+[Releases](https://github.com/aazimameen1122/CloudDriveLauncher/releases),
+unzip it, and open `CloudDriveLauncher.exe`. The release build is
+self-contained (.NET bundled) and includes the official rclone binary
+in `tools/`, checksum-verified during the build — see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+The only separate install is the free [WinFsp](https://winfsp.dev/rel/)
+driver; the app tells you if it is missing and links to the official
+page. Windows may show a SmartScreen warning because the exe is not
+code-signed yet: **More info → Run anyway**.
+
+## Requirements (building from source)
 
 - Windows 10/11 (64-bit)
-- [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0)
-  (or use a self-contained build from Releases, when available)
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) to build
 - [WinFsp](https://winfsp.dev/rel/) — free, signed driver, install once
 - [rclone](https://rclone.org/downloads/) — put `rclone.exe` in a
   `tools` folder beside `CloudDriveLauncher.exe`, or install it and add

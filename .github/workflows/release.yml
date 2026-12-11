@@ -1,0 +1,96 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  RCLONE_VERSION: v1.76.1
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish self-contained app
+        shell: pwsh
+        run: >
+          dotnet publish src/CloudDriveLauncher -c Release
+          -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -o publish
+
+      - name: Download official rclone and verify its checksum
+        shell: pwsh
+        run: |
+          $zip = "rclone-$env:RCLONE_VERSION-windows-amd64.zip"
+          Invoke-WebRequest "https://downloads.rclone.org/$env:RCLONE_VERSION/$zip" -OutFile $zip
+          Invoke-WebRequest "https://downloads.rclone.org/$env:RCLONE_VERSION/SHA256SUMS" -OutFile SHA256SUMS
+          $expected = (Select-String -Path SHA256SUMS -Pattern $zip).Line.Split()[0].ToLower()
+          $actual = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($expected -ne $actual) { throw "rclone checksum mismatch: $actual != $expected" }
+          Write-Host "rclone checksum verified: $actual"
+          Expand-Archive $zip -DestinationPath rclone-extracted
+          New-Item -ItemType Directory -Force publish/tools | Out-Null
+          Copy-Item "rclone-extracted/rclone-$env:RCLONE_VERSION-windows-amd64/rclone.exe" publish/tools/rclone.exe
+          & publish/tools/rclone.exe version
+
+      - name: Package release zip
+        shell: pwsh
+        run: |
+          Copy-Item README.md, LICENSE, THIRD-PARTY-NOTICES.md publish/
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          if (-not $version -or $version -eq 'main') { $version = '2.0.0' }
+          $name = "CloudDriveLauncher-$version-win-x64"
+          Compress-Archive -Path publish/* -DestinationPath "$name.zip"
+          $hash = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower()
+          "$hash  $name.zip" | Out-File -Encoding ascii SHA256SUMS.txt
+          Get-ChildItem "$name.zip", SHA256SUMS.txt | Format-Table Name, Length
+
+      - name: Create GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -eq 'main') { $tag = 'v2.0.0' }
+          $notes = @"
+          ## Cloud Drive Launcher $tag
+
+          Google Drive, as a drive on this PC — by Aazim Ameen.
+
+          **Ready to run:** unzip and open ``CloudDriveLauncher.exe``.
+          .NET is bundled, and official rclone $env:RCLONE_VERSION
+          (checksum-verified during the build) is included in ``tools/``.
+          The only separate install is the free
+          [WinFsp driver](https://winfsp.dev/rel/) — the app tells you
+          if it is missing and links to the official page.
+
+          ### What is new in 2.0
+          - Ground-up redesign: one screen, drive status first, one Mount button
+          - No license-key secret in the code; the app is open source (MIT)
+          - Google client secret encrypted with Windows DPAPI, never plain text,
+            never on the command line
+          - Unmount stops only this app's own rclone — no killing Explorer,
+            no wiping every network drive
+          - Deleted files go to Google Drive trash
+          - Cache defaults to 20 GB in local app data
+
+          Windows may show a SmartScreen warning because the exe is not
+          code-signed yet: **More info -> Run anyway**.
+          "@
+          $notes | Out-File -Encoding utf8 release-notes.md
+          gh release create $tag CloudDriveLauncher-*.zip SHA256SUMS.txt `
+            --title "Cloud Drive Launcher $tag" `
+            --notes-file release-notes.md
