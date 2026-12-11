@@ -51,12 +51,29 @@ jobs:
         run: |
           Copy-Item README.md, LICENSE, THIRD-PARTY-NOTICES.md publish/
           $version = "${{ github.ref_name }}".TrimStart('v')
-          if (-not $version -or $version -eq 'main') { $version = '2.0.0' }
+          if (-not $version -or $version -eq 'main') { $version = '3.0.0' }
           $name = "CloudDriveLauncher-$version-win-x64"
           Compress-Archive -Path publish/* -DestinationPath "$name.zip"
-          $hash = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash.ToLower()
-          "$hash  $name.zip" | Out-File -Encoding ascii SHA256SUMS.txt
-          Get-ChildItem "$name.zip", SHA256SUMS.txt | Format-Table Name, Length
+          Get-ChildItem "$name.zip" | Format-Table Name, Length
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc installer\CloudDriveLauncher.iss
+          Get-ChildItem release-out | Format-Table Name, Length
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem CloudDriveLauncher-*.zip, release-out\*.exe
+          $lines = foreach ($f in $files) {
+            $hash = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLower()
+            "$hash  $($f.Name)"
+          }
+          $lines | Out-File -Encoding ascii SHA256SUMS.txt
+          Get-Content SHA256SUMS.txt
 
       - name: Create GitHub Release
         shell: pwsh
@@ -64,33 +81,41 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
-          if ($tag -eq 'main') { $tag = 'v2.0.0' }
+          if ($tag -eq 'main') { $tag = 'v3.0.0' }
           $notes = @"
           ## Cloud Drive Launcher $tag
 
-          Google Drive, as a drive on this PC — by Aazim Ameen.
+          Your clouds, as drives on this PC — by Aazim Ameen.
 
-          **Ready to run:** unzip and open ``CloudDriveLauncher.exe``.
-          .NET is bundled, and official rclone $env:RCLONE_RELEASE
-          (checksum-verified during the build) is included in ``tools/``.
-          The only separate install is the free
-          [WinFsp driver](https://winfsp.dev/rel/) — the app tells you
-          if it is missing and links to the official page.
+          **Easiest:** download ``CloudDriveLauncher-3.0.0-Setup.exe`` and run it.
+          Or unzip ``CloudDriveLauncher-3.0.0-win-x64.zip`` and open
+          ``CloudDriveLauncher.exe``. .NET is bundled, and official rclone
+          $env:RCLONE_RELEASE (checksum-verified during the build) is included
+          in ``tools/``. The only separate install is the free
+          [WinFsp driver](https://winfsp.dev/rel/) — the app tells you if it
+          is missing and links to the official page.
 
-          ### What is new in 2.0
-          - Ground-up redesign: one screen, drive status first, one Mount button
-          - No license-key secret in the code; the app is open source (MIT)
-          - Google client secret encrypted with Windows DPAPI, never plain text,
-            never on the command line
-          - Unmount stops only this app's own rclone — no killing Explorer,
-            no wiping every network drive
-          - Deleted files go to Google Drive trash
-          - Cache defaults to 20 GB in local app data
+          ### What is new in 3.0
+          - **Multiple drives:** several accounts at once, each with its own letter
+          - **More clouds:** Google Drive, OneDrive, Dropbox and MEGA
+          - System tray: closing the window keeps drives mounted
+          - Safe-close warning while files are uploading or downloading
+          - Storage bar and connected account shown per drive
+          - Auto-reconnect if a mount drops
+          - Mount a single folder, read-only mode, speed limit
+          - Cache size shown, one-click cache clear
+          - Automatic backup folder mirrored to the cloud
+          - Dark mode, app icon, Windows notifications, update checker
+          - Proper installer, plus the portable zip
+
+          Safety from 2.0 stays: no license-key secret in the code (MIT),
+          secrets DPAPI-encrypted and never on the command line, unmount
+          stops only this app's own rclone, deleted files go to cloud trash.
 
           Windows may show a SmartScreen warning because the exe is not
           code-signed yet: **More info -> Run anyway**.
           "@
           $notes | Out-File -Encoding utf8 release-notes.md
-          gh release create $tag CloudDriveLauncher-*.zip SHA256SUMS.txt `
+          gh release create $tag CloudDriveLauncher-*.zip release-out\*.exe SHA256SUMS.txt `
             --title "Cloud Drive Launcher $tag" `
             --notes-file release-notes.md

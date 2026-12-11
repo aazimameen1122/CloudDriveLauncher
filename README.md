@@ -2,24 +2,32 @@
 
 **Google Drive, as a drive on this PC.**
 
-Cloud Drive Launcher mounts your Google Drive as a normal Windows drive
-letter (for example `X:`) so it shows up in This PC and works in every
-app — no syncing your whole Drive to your disk. It is a clean, small
-front-end for [rclone](https://rclone.org) with the
+Cloud Drive Launcher mounts your cloud storage as normal Windows drive
+letters (for example `X:`, `Y:`, `Z:`) so they show up in This PC and
+work in every app — no syncing everything to your disk. It is a clean,
+small front-end for [rclone](https://rclone.org) with the
 [WinFsp](https://winfsp.dev) driver doing the mounting.
 
-By **Aazim Ameen**. Version 2.0 is a ground-up redesign: one screen,
-one job — see the drive status and mount it in one click.
+By **Aazim Ameen**. Version 3.0 adds multiple accounts and clouds
+(Google Drive, OneDrive, Dropbox, MEGA), a system tray, storage bars,
+auto-reconnect, dark mode, an automatic backup folder and a proper
+installer — on top of the 2.0 ground-up redesign.
 
 ## Features
 
-- One-click mount / unmount, with live status and sync activity
-- Google sign-in through your browser (rclone's OAuth flow)
+- **Multiple drives at once** — several accounts, each with its own letter
+- **Google Drive, OneDrive, Dropbox and MEGA**, sign-in through your
+  browser where the provider supports it
+- One-click mount / unmount, live status, storage bar, account shown
+- **System tray** — closing the window keeps drives mounted; a warning
+  stops you closing mid-upload
+- **Auto-reconnect** if a mount drops, Windows notifications when sync ends
+- Mount a single folder, **read-only mode**, upload/download **speed limit**
+- Cache folder, size limit (default 20 GB), current cache use, clear button
+- **Backup folder** mirrored to the cloud on a schedule
 - Optional custom Google API client ID/secret for your own quota
-- Choose the drive letter, cache folder, and cache size limit
-  (default 20 GB in your local app data — not a surprise 150 GB on `D:`)
-- Auto-mount when the app opens, optional start with Windows
-- Clean English UI, activity log tucked away until you want it
+- Auto-mount, start with Windows, **dark mode**, update checker
+- Installer or portable zip; clean English UI, log tucked away
 
 ## Safety, by design
 
@@ -40,9 +48,10 @@ under someone else's branding:
 
 ## Download
 
-Grab the zip from
-[Releases](https://github.com/aazimameen1122/CloudDriveLauncher/releases),
-unzip it, and open `CloudDriveLauncher.exe`. The release build is
+Grab `CloudDriveLauncher-3.0.0-Setup.exe` from
+[Releases](https://github.com/aazimameen1122/CloudDriveLauncher/releases)
+and run it — or take the zip, unzip it, and open
+`CloudDriveLauncher.exe`. The release build is
 self-contained (.NET bundled) and includes the official rclone binary
 in `tools/`, checksum-verified during the build — see
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
@@ -72,10 +81,10 @@ Every push is also built on GitHub Actions (Windows) — see the
 
 ## How it works
 
-1. **Connect** runs `rclone config create gdrive drive scope drive`,
-   which opens Google sign-in in your browser. The token stays in
+1. **Connect** creates an rclone remote for that account, opening
+   sign-in in your browser for OAuth providers. Tokens stay in
    `%AppData%\CloudDriveLauncher\rclone.conf` on your PC.
-2. **Mount** runs `rclone mount gdrive: X:` with a full VFS cache, so
+2. **Mount** runs `rclone mount <remote>: X:` with a full VFS cache, so
    files open like local files and uploads finish in the background.
 3. **Unmount** stops that one rclone process. Nothing else is touched.
 
