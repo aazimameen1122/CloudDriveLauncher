@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>CloudDriveLauncher</AssemblyName>
+    <RootNamespace>CloudDriveLauncher</RootNamespace>
+    <Version>2.0.0</Version>
+    <FileVersion>2.0.0.0</FileVersion>
+    <Product>Cloud Drive Launcher</Product>
+    <Company>Aazim Ameen</Company>
+    <Authors>Aazim Ameen</Authors>
+    <Copyright>Copyright (c) 2026 Aazim Ameen</Copyright>
+    <Description>Mount Google Drive as a local Windows drive with rclone and WinFsp.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>

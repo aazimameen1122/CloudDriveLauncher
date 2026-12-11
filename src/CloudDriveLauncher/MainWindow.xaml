@@ -1,0 +1,156 @@
+<Window x:Class="CloudDriveLauncher.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Cloud Drive Launcher" Width="980" Height="680"
+        MinWidth="860" MinHeight="600"
+        Background="{StaticResource Surface}"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header: name small, job first -->
+        <Grid Grid.Row="0" Margin="0,0,0,20">
+            <StackPanel>
+                <TextBlock Text="Cloud Drive Launcher" FontSize="24" FontWeight="SemiBold"/>
+                <TextBlock Text="Google Drive, as a drive on this PC." FontSize="13"
+                           Foreground="{StaticResource Muted}" Margin="0,3,0,0"/>
+            </StackPanel>
+            <TextBlock Text="by Aazim Ameen" FontSize="12" Foreground="{StaticResource Muted}"
+                       HorizontalAlignment="Right" VerticalAlignment="Top"/>
+        </Grid>
+
+        <!-- Status hero: the one thing this screen is for -->
+        <Border Grid.Row="1" Background="{StaticResource Card}" CornerRadius="14"
+                BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="24">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Width="76" Height="76" CornerRadius="14"
+                        Background="{StaticResource Surface}"
+                        BorderBrush="{StaticResource Line}" BorderThickness="1">
+                    <TextBlock x:Name="DriveLetterText" Text="X:" FontSize="30" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+
+                <StackPanel Grid.Column="1" Margin="20,0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse x:Name="StatusDot" Width="10" Height="10" Fill="{StaticResource Warn}"
+                                 VerticalAlignment="Center"/>
+                        <TextBlock x:Name="StatusText" Text="Not connected" FontSize="18"
+                                   FontWeight="SemiBold" Margin="9,0,0,0"/>
+                    </StackPanel>
+                    <TextBlock x:Name="StatusDetail" FontSize="13" Margin="19,5,0,0"
+                               Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+                               Text="Connect your Google account, then mount the drive."/>
+                    <TextBlock x:Name="SyncText" FontSize="12" Margin="19,4,0,0"
+                               Foreground="{StaticResource Muted}" Text=""/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                    <Button x:Name="MountButton" Style="{StaticResource PrimaryButton}"
+                            Content="Mount drive" MinWidth="168" Click="MountButton_Click"/>
+                    <Button x:Name="OpenDriveButton" Style="{StaticResource GhostButton}"
+                            Content="Open in Explorer" MinWidth="168" Margin="0,9,0,0"
+                            IsEnabled="False" Click="OpenDriveButton_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Settings + account -->
+        <Grid Grid.Row="2" Margin="0,18,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="18"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="{StaticResource Card}" CornerRadius="14"
+                    BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="22">
+                <StackPanel>
+                    <TextBlock Text="Account" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                    <TextBlock x:Name="AccountText" Text="No account connected yet." FontSize="13"
+                               Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                    <Button x:Name="ConnectButton" Style="{StaticResource GhostButton}"
+                            Content="Connect Google account" HorizontalAlignment="Left"
+                            Margin="0,14,0,0" Click="ConnectButton_Click"/>
+
+                    <TextBlock Text="Custom Google API credentials (optional)"
+                               Style="{StaticResource Label}" Margin="0,22,0,6"/>
+                    <TextBox x:Name="ClientIdBox" ToolTip="Client ID"/>
+                    <PasswordBox x:Name="ClientSecretBox" Margin="0,8,0,0" ToolTip="Client secret"/>
+                    <TextBlock FontSize="11" Foreground="{StaticResource Muted}" Margin="0,7,0,0"
+                               TextWrapping="Wrap"
+                               Text="Leave empty to use rclone's default sign-in. A secret you enter is encrypted for your Windows account and never written in plain text."/>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Column="2" Background="{StaticResource Card}" CornerRadius="14"
+                    BorderBrush="{StaticResource Line}" BorderThickness="1" Padding="22">
+                <StackPanel>
+                    <TextBlock Text="Drive settings" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,14"/>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="14"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Drive letter" Style="{StaticResource Label}"/>
+                            <ComboBox x:Name="DriveLetterBox"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Cache size limit" Style="{StaticResource Label}"/>
+                            <ComboBox x:Name="CacheSizeBox">
+                                <ComboBoxItem Content="5G"/>
+                                <ComboBoxItem Content="10G"/>
+                                <ComboBoxItem Content="20G"/>
+                                <ComboBoxItem Content="50G"/>
+                                <ComboBoxItem Content="100G"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock Text="Cache folder" Style="{StaticResource Label}" Margin="0,16,0,6"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="CachePathBox" Grid.Column="0"/>
+                        <Button Grid.Column="1" Style="{StaticResource GhostButton}" Content="Browse"
+                                Margin="9,0,0,0" Click="BrowseCache_Click"/>
+                    </Grid>
+
+                    <CheckBox x:Name="AutoMountCheck" Content="Mount automatically when the app opens"
+                              FontFamily="Segoe UI" FontSize="13" Margin="0,18,0,0"/>
+                    <CheckBox x:Name="StartupCheck" Content="Open Cloud Drive Launcher when Windows starts"
+                              FontFamily="Segoe UI" FontSize="13" Margin="0,10,0,0"/>
+
+                    <TextBlock x:Name="WinFspText" FontSize="12" Margin="0,18,0,0"
+                               Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                    <Button x:Name="WinFspButton" Style="{StaticResource GhostButton}"
+                            Content="Get WinFsp driver" HorizontalAlignment="Left"
+                            Margin="0,9,0,0" Visibility="Collapsed" Click="WinFspButton_Click"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Log, demoted to the bottom -->
+        <Expander Grid.Row="3" Header="Activity log" FontFamily="Segoe UI" FontSize="12"
+                  Foreground="{StaticResource Muted}" Margin="0,16,0,0">
+            <TextBox x:Name="LogBox" Height="104" Margin="0,8,0,0" IsReadOnly="True"
+                     FontFamily="Consolas" FontSize="11" TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto" Background="White"/>
+        </Expander>
+    </Grid>
+</Window>

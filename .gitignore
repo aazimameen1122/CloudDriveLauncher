@@ -1,0 +1,8 @@
+bin/
+obj/
+*.user
+.vs/
+tools/rclone.exe
+rclone.conf
+settings.json
+license.key
