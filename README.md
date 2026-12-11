@@ -85,3 +85,9 @@ Settings live in `%AppData%\CloudDriveLauncher\settings.json`.
 
 MIT — see [LICENSE](LICENSE). rclone and WinFsp are separate projects
 with their own licenses; this app only calls them.
+
+## VirusTotal
+
+The v2.0.0 release zip was scanned on VirusTotal on 2026-12-11:
+**0/64 security vendors flagged it.**
+Report: https://www.virustotal.com/gui/file/2c9644ccf9f8bcd79f84cc4876e7d7e06fed32b8421235e690836a75098409b4/detection
