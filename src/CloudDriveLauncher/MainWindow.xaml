@@ -135,6 +135,7 @@
                                     <ComboBoxItem Content="OneDrive"/>
                                     <ComboBoxItem Content="Dropbox"/>
                                     <ComboBoxItem Content="MEGA"/>
+                                    <ComboBoxItem Content="Telegram"/>
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Grid.Column="4">
@@ -170,6 +171,31 @@
                             <TextBlock FontSize="11" Foreground="{StaticResource Muted}"
                                        Margin="0,7,0,0" TextWrapping="Wrap"
                                        Text="Your MEGA password is encrypted for your Windows account and passed to rclone through the environment, never on the command line."/>
+                        </StackPanel>
+
+
+                        <StackPanel x:Name="TelegramCredsPanel" Visibility="Collapsed">
+                            <TextBlock Text="Telegram app key (your own, from my.telegram.org)"
+                                       Style="{StaticResource Label}" Margin="0,20,0,6"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="190"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TelegramApiIdBox" Grid.Column="0" ToolTip="api_id"/>
+                                <PasswordBox x:Name="TelegramApiHashBox" Grid.Column="2" ToolTip="api_hash"/>
+                                <TextBox x:Name="TelegramPhoneBox" Grid.Column="4" ToolTip="Phone number, e.g. +91..."/>
+                            </Grid>
+                            <TextBlock Text="Encryption password (optional, recommended)"
+                                       Style="{StaticResource Label}" Margin="0,14,0,6"/>
+                            <PasswordBox x:Name="TelegramEncryptionBox"
+                                         ToolTip="Files are AES-256 encrypted before upload"/>
+                            <TextBlock FontSize="11" Foreground="{StaticResource Muted}"
+                                       Margin="0,7,0,0" TextWrapping="Wrap"
+                                       Text="Files live in a private channel in your own Telegram account. Telegram is a messenger, not storage: heavy use can hit limits or account restrictions, so keep another copy of anything important. With an encryption password, files are scrambled before upload and only open through this app."/>
                         </StackPanel>
 
                         <Grid Margin="0,20,0,0">

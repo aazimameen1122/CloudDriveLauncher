@@ -19,3 +19,6 @@ WinFsp is **not** bundled. It is a separate driver you install from
 https://winfsp.dev — Copyright (C) Bill Zissimopoulos, licensed under
 the GPLv3 with a FLOSS exception. Cloud Drive Launcher only checks
 whether it is installed and links to the official download page.
+
+- **WTelegramClient** (Telegram MTProto client library) — MIT License,
+  https://github.com/wiz0u/WTelegramClient

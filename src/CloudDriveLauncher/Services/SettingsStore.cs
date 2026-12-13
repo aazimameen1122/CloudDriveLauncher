@@ -11,6 +11,7 @@ public enum CloudProvider
     OneDrive,
     Dropbox,
     Mega,
+    Telegram,
 }
 
 public static class CloudProviderInfo
@@ -21,6 +22,7 @@ public static class CloudProviderInfo
         CloudProvider.OneDrive => "OneDrive",
         CloudProvider.Dropbox => "Dropbox",
         CloudProvider.Mega => "MEGA",
+        CloudProvider.Telegram => "Telegram",
         _ => provider.ToString(),
     };
 
@@ -31,10 +33,12 @@ public static class CloudProviderInfo
         CloudProvider.OneDrive => "onedrive",
         CloudProvider.Dropbox => "dropbox",
         CloudProvider.Mega => "mega",
+        CloudProvider.Telegram => "telegram",
         _ => "drive",
     };
 
-    public static bool UsesOAuth(CloudProvider provider) => provider != CloudProvider.Mega;
+    public static bool UsesOAuth(CloudProvider provider) =>
+        provider is not (CloudProvider.Mega or CloudProvider.Telegram);
 }
 
 /// <summary>One cloud account mounted as one drive letter.</summary>
@@ -61,6 +65,13 @@ public sealed class DriveProfile
     public string MegaEmail { get; set; } = "";
     public string MegaPasswordProtected { get; set; } = "";
 
+    // Telegram sign-in: the user's own api_id/api_hash from my.telegram.org.
+    public string TelegramApiId { get; set; } = "";
+    public string TelegramApiHashProtected { get; set; } = "";
+    public string TelegramPhone { get; set; } = "";
+    /// <summary>Optional password: files are AES-256 encrypted before upload.</summary>
+    public string TelegramEncryptionPasswordProtected { get; set; } = "";
+
     /// <summary>rclone remote name, unique per profile.</summary>
     public string RemoteName => "cdl_" + Id;
 
@@ -73,6 +84,11 @@ public sealed class DriveProfile
     public void SetClientSecret(string secret) => ClientSecretProtected = Protect(secret);
     public string GetMegaPassword() => Unprotect(MegaPasswordProtected);
     public void SetMegaPassword(string password) => MegaPasswordProtected = Protect(password);
+    public string GetTelegramApiHash() => Unprotect(TelegramApiHashProtected);
+    public void SetTelegramApiHash(string hash) => TelegramApiHashProtected = Protect(hash);
+    public string GetTelegramEncryptionPassword() => Unprotect(TelegramEncryptionPasswordProtected);
+    public void SetTelegramEncryptionPassword(string password) =>
+        TelegramEncryptionPasswordProtected = Protect(password);
 
     // Secrets are never stored in plain text. They are DPAPI-encrypted for
     // the current Windows user, so copying the settings file to another PC

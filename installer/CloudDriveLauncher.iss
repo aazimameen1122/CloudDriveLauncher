@@ -2,7 +2,7 @@
 ; Built by the GitHub Actions release workflow from the publish folder.
 
 #define AppName "Cloud Drive Launcher"
-#define AppVersion "3.0.0"
+#define AppVersion "4.0.0"
 #define AppPublisher "Aazim Ameen"
 #define AppExe "CloudDriveLauncher.exe"
 

@@ -221,6 +221,57 @@ public sealed class RcloneService
         return true;
     }
 
+    /// <summary>
+    /// Mounts the app's own local WebDAV server (the Telegram drive).
+    /// The bearer token travels in the environment, not the command line.
+    /// </summary>
+    public bool MountWebDav(string rclonePath, DriveProfile profile, int port, string token)
+    {
+        if (IsMounted(profile.Id)) return true;
+        Directory.CreateDirectory(SettingsStore.AppDataDir);
+        Directory.CreateDirectory(profile.CachePath);
+        _wantedMounted.Add(profile.Id);
+
+        var info = BaseInfo(rclonePath, profile);
+        info.Environment["RCLONE_WEBDAV_BEARER_TOKEN"] = token;
+        var args = new List<string>
+        {
+            "mount", ":webdav:", profile.DriveLetter,
+            "--webdav-url", $"http://127.0.0.1:{port}/",
+            "--webdav-vendor", "other",
+            "--volname", profile.Name,
+            "--vfs-cache-mode", "full",
+            "--vfs-cache-max-size", profile.CacheSize,
+            "--vfs-cache-max-age", "72h",
+            "--vfs-write-back", "5s",
+            "--cache-dir", profile.CachePath,
+            "--dir-cache-time", "10s",
+            "--poll-interval", "0",
+            "--timeout", "2h",
+            "--transfers", "2",
+            "--stats", "2s",
+            "--stats-log-level", "NOTICE",
+            "--no-checksum",
+        };
+        if (profile.ReadOnly) args.Add("--read-only");
+        if (!string.IsNullOrWhiteSpace(profile.BandwidthLimit) &&
+            profile.BandwidthLimit != "off")
+        {
+            args.Add("--bwlimit");
+            args.Add(profile.BandwidthLimit + "M");
+        }
+        foreach (var arg in args) info.ArgumentList.Add(arg);
+
+        var process = Process.Start(info);
+        if (process == null) return false;
+        _mounts[profile.Id] = process;
+        PipeOutput(process, profile.Id);
+        process.EnableRaisingEvents = true;
+        process.Exited += (_, _) =>
+            MountExited?.Invoke(profile.Id, _wantedMounted.Contains(profile.Id));
+        return true;
+    }
+
     /// <summary>Stops only this profile's mount. Nothing else is touched.</summary>
     public void Unmount(string profileId)
     {

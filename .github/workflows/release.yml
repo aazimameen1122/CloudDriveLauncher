@@ -51,7 +51,7 @@ jobs:
         run: |
           Copy-Item README.md, LICENSE, THIRD-PARTY-NOTICES.md publish/
           $version = "${{ github.ref_name }}".TrimStart('v')
-          if (-not $version -or $version -eq 'main') { $version = '3.0.0' }
+          if (-not $version -or $version -eq 'main') { $version = '4.0.0' }
           $name = "CloudDriveLauncher-$version-win-x64"
           Compress-Archive -Path publish/* -DestinationPath "$name.zip"
           Get-ChildItem "$name.zip" | Format-Table Name, Length
@@ -81,23 +81,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = "${{ github.ref_name }}"
-          if ($tag -eq 'main') { $tag = 'v3.0.0' }
+          if ($tag -eq 'main') { $tag = 'v4.0.0' }
           $notes = @"
           ## Cloud Drive Launcher $tag
 
           Your clouds, as drives on this PC — by Aazim Ameen.
 
-          **Easiest:** download ``CloudDriveLauncher-3.0.0-Setup.exe`` and run it.
-          Or unzip ``CloudDriveLauncher-3.0.0-win-x64.zip`` and open
+          **Easiest:** download ``CloudDriveLauncher-4.0.0-Setup.exe`` and run it.
+          Or unzip ``CloudDriveLauncher-4.0.0-win-x64.zip`` and open
           ``CloudDriveLauncher.exe``. .NET is bundled, and official rclone
           $env:RCLONE_RELEASE (checksum-verified during the build) is included
           in ``tools/``. The only separate install is the free
           [WinFsp driver](https://winfsp.dev/rel/) — the app tells you if it
           is missing and links to the official page.
 
-          ### What is new in 3.0
+          ### What is new in 4.0
+          - **Telegram drive:** your private Telegram channel as a drive letter,
+            with your own api_id/api_hash, files split automatically over
+            ~1.9 GB, optional AES-256 encryption before upload
           - **Multiple drives:** several accounts at once, each with its own letter
-          - **More clouds:** Google Drive, OneDrive, Dropbox and MEGA
+          - **More clouds:** Google Drive, OneDrive, Dropbox, MEGA and Telegram
           - System tray: closing the window keeps drives mounted
           - Safe-close warning while files are uploading or downloading
           - Storage bar and connected account shown per drive

@@ -15,7 +15,7 @@ namespace CloudDriveLauncher;
 
 public partial class MainWindow : Window
 {
-    private const string CurrentVersion = "3.0.0";
+    private const string CurrentVersion = "4.0.0";
     private readonly AppSettings _settings;
     private readonly RcloneService _rclone = new();
     private readonly string? _rclonePath;
@@ -25,6 +25,23 @@ public partial class MainWindow : Window
     private bool _exiting;
     private bool _backupRunning;
     private string? _updateUrl;
+    private readonly Dictionary<string, TelegramDriveService> _telegram = new();
+
+    private TelegramDriveService GetTelegram(DriveProfile profile)
+    {
+        if (!_telegram.TryGetValue(profile.Id, out var service))
+        {
+            service = new TelegramDriveService(profile);
+            service.Output += line => Dispatcher.Invoke(() => Log(profile, line));
+            _telegram[profile.Id] = service;
+        }
+        return service;
+    }
+
+    private bool HasAccount(DriveProfile profile) =>
+        profile.Provider == CloudProvider.Telegram
+            ? GetTelegram(profile).IsConnected || GetTelegram(profile).HasSavedSession()
+            : _rclone.HasAccount(profile);
 
     private DriveProfile Selected =>
         _settings.Profiles.FirstOrDefault(p => p.Id == _settings.SelectedProfileId)
@@ -287,6 +304,8 @@ public partial class MainWindow : Window
             provider == CloudProvider.GoogleDrive ? Visibility.Visible : Visibility.Collapsed;
         MegaCredsPanel.Visibility =
             provider == CloudProvider.Mega ? Visibility.Visible : Visibility.Collapsed;
+        TelegramCredsPanel.Visibility =
+            provider == CloudProvider.Telegram ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void LoadProfileIntoUi(DriveProfile profile)
@@ -309,6 +328,10 @@ public partial class MainWindow : Window
         ClientSecretBox.Password = profile.GetClientSecret();
         MegaEmailBox.Text = profile.MegaEmail;
         MegaPasswordBox.Password = profile.GetMegaPassword();
+        TelegramApiIdBox.Text = profile.TelegramApiId;
+        TelegramApiHashBox.Password = profile.GetTelegramApiHash();
+        TelegramPhoneBox.Text = profile.TelegramPhone;
+        TelegramEncryptionBox.Password = profile.GetTelegramEncryptionPassword();
         AutoMountCheck.IsChecked = profile.AutoMount;
         ReadOnlyCheck.IsChecked = profile.ReadOnly;
         DriveLetterText.Text = profile.DriveLetter;
@@ -335,6 +358,10 @@ public partial class MainWindow : Window
         profile.SetClientSecret(ClientSecretBox.Password);
         profile.MegaEmail = MegaEmailBox.Text.Trim();
         profile.SetMegaPassword(MegaPasswordBox.Password);
+        profile.TelegramApiId = TelegramApiIdBox.Text.Trim();
+        profile.SetTelegramApiHash(TelegramApiHashBox.Password);
+        profile.TelegramPhone = TelegramPhoneBox.Text.Trim();
+        profile.SetTelegramEncryptionPassword(TelegramEncryptionBox.Password);
         profile.AutoMount = AutoMountCheck.IsChecked == true;
         profile.ReadOnly = ReadOnlyCheck.IsChecked == true;
     }
@@ -374,7 +401,7 @@ public partial class MainWindow : Window
             : "WinFsp driver is not installed. Mounting needs it — it is a small, signed driver from winfsp.dev.";
         WinFspButton.Visibility = winFsp ? Visibility.Collapsed : Visibility.Visible;
 
-        var connected = _rclone.HasAccount(profile);
+        var connected = HasAccount(profile);
         if (!connected)
         {
             AccountText.Text = $"No {CloudProviderInfo.DisplayName(profile.Provider)} account connected for this drive yet.";
@@ -434,7 +461,19 @@ public partial class MainWindow : Window
     private async Task RefreshAccountInfoAsync()
     {
         var profile = Selected;
-        if (_rclonePath == null || !_rclone.HasAccount(profile)) return;
+        if (profile.Provider == CloudProvider.Telegram)
+        {
+            var tg = GetTelegram(profile);
+            if (tg.IsConnected)
+            {
+                AccountText.Text = $"Connected: {tg.AccountName} (Telegram)";
+                StorageBar.Visibility = Visibility.Collapsed;
+                StorageText.Text =
+                    $"{tg.FileCount} files, {FormatBytes(tg.TotalBytes)} stored in your private channel.";
+            }
+            return;
+        }
+        if (_rclonePath == null || !HasAccount(profile)) return;
 
         var storage = await _rclone.GetStorageAsync(_rclonePath, profile);
         if (Selected.Id != profile.Id) return;
@@ -501,6 +540,11 @@ public partial class MainWindow : Window
 
         SaveAll();
         var profile = Selected;
+        if (profile.Provider == CloudProvider.Telegram)
+        {
+            await ConnectTelegramAsync(profile);
+            return;
+        }
         if (profile.Provider == CloudProvider.Mega &&
             (string.IsNullOrWhiteSpace(profile.MegaEmail) ||
              string.IsNullOrWhiteSpace(profile.GetMegaPassword())))
@@ -534,6 +578,7 @@ public partial class MainWindow : Window
         {
             if (!ConfirmStopTransfers("unmount this drive")) return;
             _rclone.Unmount(profile.Id);
+            if (_telegram.TryGetValue(profile.Id, out var tg)) tg.StopServer();
             SyncText.Text = "";
             Log(profile, "Unmounting. Only this drive was stopped.");
             RefreshStatus();
@@ -544,7 +589,12 @@ public partial class MainWindow : Window
 
     private void Mount(DriveProfile profile)
     {
-        if (_rclonePath == null || !_rclone.HasAccount(profile) ||
+        if (profile.Provider == CloudProvider.Telegram)
+        {
+            _ = MountTelegramAsync(profile);
+            return;
+        }
+        if (_rclonePath == null || !HasAccount(profile) ||
             !RcloneService.IsWinFspInstalled())
         {
             RefreshStatus();
@@ -730,7 +780,14 @@ public partial class MainWindow : Window
                     "Cloud Drive Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        if (!_rclone.HasAccount(profile))
+        if (profile.Provider == CloudProvider.Telegram)
+        {
+            if (manual)
+                MessageBox.Show("Backup mirroring works with the rclone clouds. For Telegram, copy files to the drive directly.",
+                    "Cloud Drive Launcher", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (!HasAccount(profile))
         {
             if (manual)
                 MessageBox.Show($"Connect the {profile.Name} account first.",
@@ -757,6 +814,153 @@ public partial class MainWindow : Window
             _backupRunning = false;
             SyncNowButton.IsEnabled = true;
         }
+    }
+
+
+    // ------------------------------------------------------------- telegram
+
+    private string? PromptDialog(string title, string label, bool password = false)
+    {
+        var box = password
+            ? (Control)new PasswordBox { Margin = new Thickness(0, 8, 0, 0) }
+            : new TextBox { Margin = new Thickness(0, 8, 0, 0) };
+        var ok = new Button
+        {
+            Content = "Continue",
+            Style = (Style)FindResource("PrimaryButton"),
+            Margin = new Thickness(0, 16, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            MinWidth = 120,
+        };
+        var cancel = new Button
+        {
+            Content = "Cancel",
+            Style = (Style)FindResource("GhostButton"),
+            Margin = new Thickness(0, 16, 10, 0),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            MinWidth = 100,
+        };
+        var buttons = new Grid();
+        buttons.Children.Add(cancel);
+        buttons.Children.Add(ok);
+        var panel = new StackPanel { Margin = new Thickness(22) };
+        panel.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(box);
+        panel.Children.Add(buttons);
+        var dialog = new Window
+        {
+            Title = title,
+            Width = 420,
+            SizeToContent = SizeToContent.Height,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = this,
+            Background = (Brush)FindResource("Surface"),
+            Content = panel,
+        };
+        ok.Click += (_, _) => dialog.DialogResult = true;
+        cancel.Click += (_, _) => dialog.DialogResult = false;
+        box.Focus();
+        if (dialog.ShowDialog() != true) return null;
+        return box is PasswordBox pw ? pw.Password : ((TextBox)box).Text;
+    }
+
+    private async Task<bool> ConnectTelegramAsync(DriveProfile profile)
+    {
+        SaveAll();
+        if (string.IsNullOrWhiteSpace(profile.TelegramApiId) ||
+            string.IsNullOrWhiteSpace(profile.GetTelegramApiHash()))
+        {
+            MessageBox.Show(
+                "Enter your Telegram api_id and api_hash first. Get them free from my.telegram.org > API development tools.",
+                "Cloud Drive Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+
+        ConnectButton.IsEnabled = false;
+        StatusText.Text = "Signing in to Telegram";
+        StatusDetail.Text = "Follow the prompts. The code arrives in your Telegram app.";
+        try
+        {
+            var ok = await GetTelegram(profile).ConnectAsync(kind =>
+                Task.FromResult(kind switch
+                {
+                    "phone" => PromptDialog("Telegram sign-in",
+                        "Your phone number with country code, e.g. +91..."),
+                    "verification_code" => PromptDialog("Telegram sign-in",
+                        "Enter the code Telegram sent you."),
+                    "password" => PromptDialog("Telegram sign-in",
+                        "Enter your two-step verification password.", password: true),
+                    "name" => PromptDialog("Telegram sign-in",
+                        "This number has no Telegram account yet. Enter your name to create one."),
+                    _ => PromptDialog("Telegram sign-in", $"Enter your {kind}."),
+                }));
+            SettingsStore.Save(_settings);
+            Log(profile, ok ? "Telegram account connected." : "Telegram sign-in cancelled.");
+            RefreshStatus();
+            if (ok) await RefreshAccountInfoAsync();
+            return ok;
+        }
+        catch (Exception ex)
+        {
+            Log(profile, "Telegram sign-in failed: " + ex.Message);
+            MessageBox.Show("Telegram sign-in failed: " + ex.Message,
+                "Cloud Drive Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            RefreshStatus();
+            return false;
+        }
+        finally
+        {
+            ConnectButton.IsEnabled = true;
+        }
+    }
+
+    private async Task MountTelegramAsync(DriveProfile profile)
+    {
+        if (_rclonePath == null || !RcloneService.IsWinFspInstalled())
+        {
+            RefreshStatus();
+            return;
+        }
+        var tg = GetTelegram(profile);
+        if (!tg.IsConnected && !await ConnectTelegramAsync(profile))
+            return;
+
+        var clash = _settings.Profiles.FirstOrDefault(p =>
+            p.Id != profile.Id && p.DriveLetter == profile.DriveLetter &&
+            _rclone.IsMounted(p.Id));
+        if (clash != null)
+        {
+            MessageBox.Show(
+                $"{profile.DriveLetter} is already used by '{clash.Name}'. Give this drive a different letter.",
+                "Cloud Drive Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            tg.StartServer();
+            Log(profile, $"Mounting Telegram as {profile.DriveLetter}.");
+            if (_rclone.MountWebDav(_rclonePath, profile, tg.Port, tg.Token))
+            {
+                var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+                timer.Tick += (_, _) =>
+                {
+                    timer.Stop();
+                    RefreshStatus();
+                    if (_rclone.IsMounted(profile.Id))
+                        Notify("Drive mounted", $"{profile.Name} is ready as {profile.DriveLetter}.");
+                };
+                timer.Start();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log(profile, "Telegram mount failed: " + ex.Message);
+            MessageBox.Show("Telegram mount failed: " + ex.Message,
+                "Cloud Drive Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        RefreshStatus();
     }
 
     // ------------------------------------------------------------- update check

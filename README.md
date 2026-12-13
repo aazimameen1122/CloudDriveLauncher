@@ -8,16 +8,20 @@ work in every app — no syncing everything to your disk. It is a clean,
 small front-end for [rclone](https://rclone.org) with the
 [WinFsp](https://winfsp.dev) driver doing the mounting.
 
-By **Aazim Ameen**. Version 3.0 adds multiple accounts and clouds
-(Google Drive, OneDrive, Dropbox, MEGA), a system tray, storage bars,
-auto-reconnect, dark mode, an automatic backup folder and a proper
-installer — on top of the 2.0 ground-up redesign.
+By **Aazim Ameen**. Version 4.0 adds a **Telegram drive** — a private channel in your own
+account mounted as a drive letter, with optional AES-256 encryption —
+on top of 3.0 multiple accounts and clouds (Google Drive, OneDrive,
+Dropbox, MEGA), system tray, storage bars, auto-reconnect, dark mode,
+an automatic backup folder and a proper installer.
 
 ## Features
 
 - **Multiple drives at once** — several accounts, each with its own letter
-- **Google Drive, OneDrive, Dropbox and MEGA**, sign-in through your
-  browser where the provider supports it
+- **Google Drive, OneDrive, Dropbox, MEGA and Telegram** — Telegram uses
+  your own api_id/api_hash from my.telegram.org, files live in a private
+  channel, big files split automatically, optional AES-256 encryption.
+  Telegram is a messenger, not storage: keep another copy of anything
+  important, heavy use can hit account limits
 - One-click mount / unmount, live status, storage bar, account shown
 - **System tray** — closing the window keeps drives mounted; a warning
   stops you closing mid-upload
@@ -48,7 +52,7 @@ under someone else's branding:
 
 ## Download
 
-Grab `CloudDriveLauncher-3.0.0-Setup.exe` from
+Grab `CloudDriveLauncher-4.0.0-Setup.exe` from
 [Releases](https://github.com/aazimameen1122/CloudDriveLauncher/releases)
 and run it — or take the zip, unzip it, and open
 `CloudDriveLauncher.exe`. The release build is
