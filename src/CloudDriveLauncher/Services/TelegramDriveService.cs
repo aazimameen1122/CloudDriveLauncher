@@ -627,7 +627,7 @@ public sealed class TelegramDriveService : IDisposable
         var doc = new XDocument(new XElement(dav + "multistatus",
             items.Select(item => new XElement(dav + "response",
                 new XElement(dav + "href",
-                    Uri.EscapeUriString(item.Path + (item.Entry.IsFolder && item.Path != "/" ? "/" : ""))),
+                    string.Join("/", (item.Path + (item.Entry.IsFolder && item.Path != "/" ? "/" : "")).Split('/').Select(Uri.EscapeDataString))),
                 new XElement(dav + "propstat",
                     new XElement(dav + "prop",
                         new XElement(dav + "displayname",
